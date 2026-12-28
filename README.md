@@ -1,6 +1,8 @@
 # playground-subagent
 
-将 **Google AI Studio Playground** 作为 Google Antigravity 对话的「手动外部子代理」使用：由当前对话先做可行性评估与上下文清洗、弹窗请示后生成自包含 `.md` 任务包，用户手动复制或上传给 Playground，再把回复带回当前对话进行本地核验与落地。
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
+将 **Google AI Studio Playground** 作为 Google Antigravity 对话的「手动外部子代理」使用：由当前对话先做可行性评估与上下文盘点、弹窗请示后生成自包含 `.md` 任务包（并同步建好空 `-reply.md`），用户手动复制或上传给 Playground，再把回复带回当前对话进行本地核验与落地。
 
 > **触发策略**：本 Skill **仅按需触发**。只有当你明确说出「用 playground 当子代理」「交给 AI Studio」「导出给 playground 的 md」「回收 playground 回复」等指令时才会启用，不会干扰日常内置子代理的自动调度。
 
@@ -10,8 +12,9 @@
 
 ```text
 ~/.gemini/config/skills/playground-subagent/
-├── SKILL.md                         # Antigravity 技能主指令（工作流与边界约束）
+├── LICENSE                          # MIT + No Capture License (MITNC-1.1)
 ├── README.md                        # 本说明文档（给人看的使用手册）
+├── SKILL.md                         # Antigravity 技能主指令（工作流与边界约束）
 ├── references/
 │   └── handoff-template.md          # 首轮 (-r1.md) 与增量续传 (-r2.md) 任务包模板
 └── scripts/
@@ -20,11 +23,46 @@
 
 ---
 
+## 安装方式（三种任选）
+
+### 方式 1：Release Zip 压缩包安装（推荐，免 Git）
+1. 前往 [GitHub Releases](https://github.com/GuyunLuke/playground-subagent/releases) 下载最新 `playground-subagent-vX.Y.Z.zip`。
+2. 解压到 Antigravity 全局 Skills 目录 `~/.gemini/config/skills/`（Windows 为 `%USERPROFILE%\.gemini\config\skills\`），确保最终目录结构为：
+   `~/.gemini/config/skills/playground-subagent/SKILL.md`
+3. 新开一个 Antigravity 对话，输入 `/playground-subagent` 或直接说「用 playground 当子代理」即可启用。
+
+### 方式 2：Git 源码克隆 + 目录联接 / 软链接（推荐开发者，便于 `git pull` 升级）
+1. 克隆仓库到本地任意工作目录：
+   ```bash
+   git clone https://github.com/GuyunLuke/playground-subagent.git
+   ```
+2. 将 Antigravity 全局 Skills 目录链接到克隆目录（以克隆目录为唯一真源）：
+   - **Windows（PowerShell 7，使用 Junction 免管理员权限）**：
+     ```powershell
+     New-Item -ItemType Junction -Path "$env:USERPROFILE\.gemini\config\skills\playground-subagent" -Target "<你的克隆目录>\playground-subagent"
+     ```
+   - **macOS / Linux**：
+     ```bash
+     ln -s "<你的克隆目录>/playground-subagent" "$HOME/.gemini/config/skills/playground-subagent"
+     ```
+
+### 方式 3：直接给 Antigravity 发 Prompt 一键安装
+复制以下整段发给 Antigravity，让它自动完成下载、校验与安装：
+
+```text
+请帮我安装全局 Antigravity Skill「playground-subagent」（仓库：https://github.com/GuyunLuke/playground-subagent）：
+1. 从该仓库最新 Release（或克隆源码）安装到 ~/.gemini/config/skills/playground-subagent/（Windows 下为 %USERPROFILE%\.gemini\config\skills\playground-subagent\）；
+2. 确认 SKILL.md、references/handoff-template.md、scripts/pack_transcript.py 与 LICENSE 完整就位；
+3. 运行一次 python -B "<skill目录>/scripts/pack_transcript.py" --help 验证脚本可用并汇报结果。
+```
+
+---
+
 ## 日常使用流程（4 步闭环）
 
 ### 1. 提出需求（按需触发）
 在任意 Antigravity 对话中明确提出，例如：
-- 「把这个架构评审任务用 playground 当子代理处理，帮我导出一份任务包」
+- 「把这个架构评审任务用 playground 当子代理处理，帮我导出一份任务包（不需要对话记录）」
 - 「把当前对话清洗一下，导出给 AI Studio Playground」
 
 ### 2. 可行性评估与弹窗请示
@@ -33,20 +71,21 @@
   - **A. 完全适合**：纯推理、长文润色、静态代码/方案评审等，打包上下文即可独立完成。
   - **B. 部分适合（可拆分）**：由主对话先在本地收集文件与日志打包，Playground 产出方案或草稿后，回传主对话在本地修改并跑测试。
   - **C. 不适合**：强依赖多轮动态搜索大仓库、实时跑命令试错调试、操作本地服务/浏览器/数据库或核心数据高度涉密。
-- **显式决定是否附带对话历史**：
-  - **常规任务（默认）**：子代理只需最小必要上下文，无需带聊天流水。弹窗会显式让你选择「不附带对话历史（推荐，仅打包任务书 + 最小背景与相关文件）」还是「附带清洗后的对话记录」。如果你选附带，Agent 才会去测算转录体积并让你选清洗档位。
-  - **你明确要求带上聊天记录时**：Agent 会直接先跑只读 `profile` 测算 `transcript_full.jsonl` 体积，并在同一次弹窗里让你一步选好执行方式和清洗档位。
+- **是否附带对话历史（短路不重复盘问）**：
+  - **你未表态时**：弹窗显式让你选「不附带对话历史（默认，仅任务书 + 最小背景与相关文件）」还是「附带清洗后的对话记录」。
+  - **你已明确说「不要对话记录」**：弹窗直接跳过该题，只确认执行方式。
+  - **你已明确要求带上聊天记录**：直接先跑只读 `profile` 测算 `transcript_full.jsonl` 体积，在同一次弹窗里让你一步选好执行方式和清洗档位。
 
-### 3. 生成纯净 `.md` 并投喂 Playground
-确认后，Agent 会在当前对话的临时目录生成文件（不污染任何 Git 仓库）：
-- 默认路径：`<Artifact Directory Path>\scratch\playground-subagent\<YYYYMMDD-HHMM>-<short-slug>-r1.md`
-- 文件内只包含写给 Playground 看的提示词、环境边界声明、内联代码片段与清洗后的历史记录，不含给人类看的杂项说明。
-- **操作方式**：点击对话中给出的文件链接，**全选复制**或**直接将 `.md` 上传**到 AI Studio Playground；如需联网检索或高思考档位，可在 Playground 界面自行按需开启。
+### 3. 生成纯净 `.md` + 空 `-reply.md`，投喂 Playground
+确认后，Agent 会同步生成两个文件（默认位于 `<Artifact Directory Path>\scratch\playground\`，不污染任何 Git 仓库；也支持你指定自定义输出目录）：
+- **任务包**：`<YYYYMMDD-HHMM>-<short-slug>-r1.md` — 只包含写给 Playground 看的提示词、环境边界声明、内联代码片段（及可选的清洗转录），不含给人类看的杂项说明。
+- **配套空回传文件**：`<YYYYMMDD-HHMM>-<short-slug>-r1-reply.md` — 同目录预先建好的空文件，方便你回收。
+- **操作方式**：点击对话中给出的链接直接**全选复制**，或复制回复里给出的所在文件夹路径到浏览器上传框直接上传 `.md`；如需联网检索或高思考档位，可在 Playground 界面自行按需开启。
 
 ### 4. 回收回复、本地核验与多轮续传
 拿到 Playground 的回复后，任选一种方式回传给当前对话：
-- **方式 A**：直接在对话窗口粘贴 Playground 的回复（例如：「这是 playground 的回复，请核验并落地：…」）。
-- **方式 B**：保存到本地 `reply.md`，把路径发给对话让 Agent 读取。
+- **方式 A（最快）**：点开对话里给的 `-reply.md` 链接，把 Playground 回复粘进去保存，回一句「好了」。
+- **方式 B**：直接把 Playground 的回复粘贴进聊天框发给 Agent。
 
 Agent 会把外部回复视作「待核验草稿」，先核对其中引用的文件路径、符号与逻辑，向你区分汇报「已验证结论」与「冲突 / 未验证项」，再动手修改或生成增量续传包（`-r2.md`）。
 
@@ -91,7 +130,7 @@ python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_
 python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_transcript.py" inject `
   --file "<path-to>\transcript_full.jsonl" `
   --mode standard `
-  --target "<Artifact Directory Path>\scratch\playground-subagent\task-r1.md"
+  --target "<Artifact Directory Path>\scratch\playground\task-r1.md"
 ```
 
 ---
@@ -100,3 +139,12 @@ python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_
 
 1. **原始会话数据绝对只读**：脚本与工作流严禁写入或修改 `.system_generated/`、`conversations/`、`conversation_summaries.db` 及源 `transcript_full.jsonl`。若目标路径落入 Antigravity 数据目录，脚本仅放行 `<base>/brain/<uuid>/scratch/`，其余位置一律拒绝写入。
 2. **上传前复核隐私**：清洗后的对话与内联源码可能仍包含本机路径、内网地址、配置或业务信息；生成任务包后、投喂给云端 Playground 前请先快速复核一遍。
+
+---
+
+## 许可协议（MITNC-1.1）
+
+本项目采用 **MIT + No Capture License (`MITNC-1.1`)**（[`LICENSE`](LICENSE) / 上游规范见 [the-shop/mitnc](https://github.com/the-shop/mitnc)）。
+
+- `MITNC-1.1` 为源码可用协议（`LicenseRef-MITNC-1.1`，非 OSI Open Source）：对非排除方（包括个人、企业、研究团队）**100% 免费允许商业使用、修改、Fork 与再分发**；
+- 保留对「存在非对称科研限制或非对称 VIP 门控的通用大模型受控集团（Excluded Parties）」的一切权利与文本数据挖掘保留（EU Directive 2019/790 Art. 4(3)）。

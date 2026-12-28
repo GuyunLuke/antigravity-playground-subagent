@@ -17,7 +17,7 @@ description: >-
 
 1. **先评估、先弹窗、再落盘**：生成任何 `.md` 前，必须完成可行性评估，并调用 `ask_question` 弹窗请示用户（含是否附带前序对话记录的显式选择）；用户明确确认前禁止写入 `.md`。
 2. **最小必要上下文为默认**：把 Playground 当作真正独立工作的外部子代理——默认只给**任务目标 + 极简背景约束 + 直接相关的文件/片段**，不主动读取或附带冗长的聊天历史；是否附带清洗后的对话记录，由用户在弹窗中显式决定。
-3. **原始会话数据绝对只读**：`~/.gemini/antigravity` 与 `~/.gemini/antigravity-cli` 下的 `transcript_full.jsonl`、`.system_generated/`、`conversations/`、`conversation_summaries.db` 永远只读，严禁修改、覆盖、删除或往 `.system_generated/` 写入任何文件。任务包默认写入当前对话的 `<Artifact Directory Path>\scratch\playground-subagent\`。
+3. **原始会话数据绝对只读**：`~/.gemini/antigravity` 与 `~/.gemini/antigravity-cli` 下的 `transcript_full.jsonl`、`.system_generated/`、`conversations/`、`conversation_summaries.db` 永远只读，严禁修改、覆盖、删除或往 `.system_generated/` 写入任何文件。任务包默认写入当前对话的 `<Artifact Directory Path>\scratch\playground\`（若用户指定自定义输出目录，则按用户指定目录输出）。
 4. **`.md` 任务包纯净原则**：生成的 `.md` 只放可直接全选复制或拖拽上传给 Playground 的自包含提示词与上下文，不混入给人类看的提示语；操作建议、模型设置提醒、隐私提示和回传方式写在聊天回复里。
 5. **外部回复先核验再落地**：回收的 Playground 回复视为外部草稿，须在本地核对其中引用的文件路径、符号、代码片段与假设是否属实，再向用户分开汇报「已验证事实」与「冲突 / 未验证 / 待确认项」。
 
@@ -47,18 +47,23 @@ description: >-
 
 ## 二、阶段二：汇报评估并弹窗请示（`ask_question`）
 
+> **弹窗短路规则（禁止重复盘问）**：
+> - 若用户已在请求中明确说明**「不需要对话记录 / 只做子代理」**，弹窗**只问问题 1（执行决策）**，严禁再重复问是否附带对话记录；
+> - 若用户已明确要求**带上 / 清洗对话记录**，走下方「路径 2」一次弹窗选好执行方式与档位；
+> - 仅当用户**未表态**时，才在「路径 1」弹窗中显式给出问题 2。
+
 ### 路径 1：常规子代理任务（默认）
 1. 先在对话回复中简明汇报：**可行性判定（A / B / C）与理由**（明确 Playground 能做什么 vs 缺本地环境做不了什么）、拟打包的最小文件/材料清单，以及**隐私提示**。
-2. 紧接着调用 `ask_question` 显式询问两件事：
-   - **问题 1（执行决策）**：
+2. 紧接着调用 `ask_question` 弹窗请示：
+   - **问题 1（执行决策，必问）**：
      - A 档：`(Recommended) 生成 Playground 任务包 .md` / `改由当前对话直接完成` / `先调整任务范围或补充材料`
      - B 档：`(Recommended) 拆分执行：我先收集上下文并生成任务包，回收后由我本地落地验证` / `改为全部在本地直接完成` / `仅导出纯文本方案任务包（不涉及本地执行）`
      - C 档：`(Recommended) 取消导出，改由当前对话或内置子代理本地处理` / `仅拆出其中的纯思考/规划部分导出给 Playground` / `仍强行生成 .md（接受无本地环境限制）`
-   - **问题 2（是否附带前序对话记录）**：
+   - **问题 2（是否附带前序对话记录 — 仅在用户尚未表态时询问）**：
      - `(Recommended) 不附带对话历史：仅打包任务书 + 最小必要背景与相关文件`
      - `附带清洗后的对话记录：先测算体积，再由我选清洗档位（dialog / standard / debug）`
 3. **后续分支**：
-   - 用户选「不附带」→ 直接进入阶段三生成纯净 `.md`；
+   - 用户明确不需要或选「不附带」→ 直接进入阶段三生成纯净 `.md`；
    - 用户选「附带」→ 运行只读 `profile` 汇报体积与各档丢弃项，再用一次简短的 `ask_question` 让用户选择 `dialog` / `standard` / `debug`（或退回不附带），确认后进入阶段三。
 
 ### 路径 2：用户已明确要求带入对话记录
@@ -89,7 +94,9 @@ python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_
 用户确认后执行：
 
 1. 读取模板 [handoff-template.md](./references/handoff-template.md)，按轮次选择首轮模板（`-r1.md`）或续轮模板（`-r2.md`）。
-2. 默认输出路径：`<Artifact Directory Path>\scratch\playground-subagent\<YYYYMMDD-HHMM>-<short-slug>-r1.md`（使用 UTF-8、LF 换行）。
+2. 默认输出路径（若用户未指定自定义目录）：
+   - 任务包：`<Artifact Directory Path>\scratch\playground\<YYYYMMDD-HHMM>-<short-slug>-r1.md`（续轮 `-r2.md`、`-r3.md`，UTF-8 + LF）
+   - **配套空回传文件（必建）**：同目录下同步创建一个空文件 `<YYYYMMDD-HHMM>-<short-slug>-r1-reply.md`（或 `-r2-reply.md`），方便用户直接打开粘贴 Playground 回复。
 3. 将最小必要背景与精选本地文件内容（带精确文件路径与行号范围）写入骨架：
    - **未附带对话记录（默认）**：直接写完即为最终 `.md`，不插入转录占位符。
    - **用户选择了 `dialog` / `standard` / `debug` 清洗转录**：在 `# 打包上下文` 末尾留下一行 `<!-- PACK_TRANSCRIPT_HERE -->`，再运行 `inject` 原地注入（避免把数万字转录读进当前模型上下文），脚本会自动校验路径安全并打印最终体积与粗估 Token：
@@ -98,10 +105,15 @@ python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_
 python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_transcript.py" inject --file "<Artifact Directory Path>\.system_generated\logs\transcript_full.jsonl" --mode <dialog|standard|debug> --target "<handoff.md>"
 ```
 
-4. 完成后在聊天回复中提供：
-   - 可点击的 `[filename.md](file:///...)` 链接、最终文件大小与粗估 Token；
-   - 简明使用提示（全选复制或直接上传到 AI Studio Playground；如需联网检索或更高思考档位可按需开启；上传前复核隐私）；
-   - 回传指引（支持直接在聊天框粘贴 Playground 回复，或保存到本地 `reply.md` 后告知路径读取）。
+4. **交付前强制自检闸门（Output Gate）**：回复用户前必须逐项确认：
+   - 任务包 `-rN.md` 已落盘、非空且纯净（不含给人类看的提示语；未附带转录时不含 `<!-- PACK_TRANSCRIPT_HERE -->`）；
+   - 配套空回传文件 `-rN-reply.md` 已在同目录创建完毕；
+   - 若为批量内联文件写了临时打包脚本（如 `scratch/build_*.py`），生成完成后已立即删除。
+5. 完成后在聊天回复中提供：
+   - **两个可点击链接**：`[任务包.md](file:///...)` 与 `[空回传文件-reply.md](file:///...)`；
+   - **所在文件夹路径**（方便用户直接复制粘贴到浏览器文件选择框地址栏上传）、最终文件大小与粗估 Token；
+   - **简明使用提示**（全选复制或直接上传到 AI Studio Playground；按需开启联网或高思考档位；上传前复核隐私）；
+   - **双通道回传指引**（直接点开上面的 `-reply.md` 粘贴保存后说「好了」，或直接把 Playground 回复粘贴进聊天框）。
    - 停止调用工具，等待用户带回结果。
 
 ---
