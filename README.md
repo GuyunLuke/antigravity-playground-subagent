@@ -1,4 +1,4 @@
-# playground-subagent
+# antigravity-playground-subagent
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
@@ -11,7 +11,7 @@
 ## 目录结构
 
 ```text
-~/.gemini/config/skills/playground-subagent/
+~/.gemini/config/skills/antigravity-playground-subagent/
 ├── LICENSE                          # MIT + No Capture License (MITNC-1.1)
 ├── README.md                        # 本说明文档（给人看的使用手册）
 ├── SKILL.md                         # Antigravity 技能主指令（工作流与边界约束）
@@ -25,36 +25,36 @@
 
 ## 安装方式（三种任选）
 
-### 方式 1：Release Zip 压缩包安装（推荐，免 Git）
-1. 前往 [GitHub Releases](https://github.com/GuyunLuke/playground-subagent/releases) 下载最新 `playground-subagent-vX.Y.Z.zip`。
-2. 解压到 Antigravity 全局 Skills 目录 `~/.gemini/config/skills/`（Windows 为 `%USERPROFILE%\.gemini\config\skills\`），确保最终目录结构为：
-   `~/.gemini/config/skills/playground-subagent/SKILL.md`
-3. 新开一个 Antigravity 对话，输入 `/playground-subagent` 或直接说「用 playground 当子代理」即可启用。
-
-### 方式 2：Git 源码克隆 + 目录联接 / 软链接（推荐开发者，便于 `git pull` 升级）
-1. 克隆仓库到本地任意工作目录：
-   ```bash
-   git clone https://github.com/GuyunLuke/playground-subagent.git
-   ```
-2. 将 Antigravity 全局 Skills 目录链接到克隆目录（以克隆目录为唯一真源）：
-   - **Windows（PowerShell 7，使用 Junction 免管理员权限）**：
-     ```powershell
-     New-Item -ItemType Junction -Path "$env:USERPROFILE\.gemini\config\skills\playground-subagent" -Target "<你的克隆目录>\playground-subagent"
-     ```
-   - **macOS / Linux**：
-     ```bash
-     ln -s "<你的克隆目录>/playground-subagent" "$HOME/.gemini/config/skills/playground-subagent"
-     ```
-
-### 方式 3：直接给 Antigravity 发 Prompt 一键安装
-复制以下整段发给 Antigravity，让它自动完成下载、校验与安装：
+### 方式 1（推荐）：直接给 Antigravity 发 Prompt 一键安装
+复制以下整段发给 Antigravity，让它自动完成克隆、链接与校验：
 
 ```text
-请帮我安装全局 Antigravity Skill「playground-subagent」（仓库：https://github.com/GuyunLuke/playground-subagent）：
-1. 从该仓库最新 Release（或克隆源码）安装到 ~/.gemini/config/skills/playground-subagent/（Windows 下为 %USERPROFILE%\.gemini\config\skills\playground-subagent\）；
+请帮我安装全局 Antigravity Skill「antigravity-playground-subagent」（仓库：https://github.com/GuyunLuke/antigravity-playground-subagent）：
+1. 克隆该仓库到本地合适目录，并通过目录联接（Windows 下用 Junction）或软链接挂载到 ~/.gemini/config/skills/antigravity-playground-subagent/（Windows 下为 %USERPROFILE%\.gemini\config\skills\antigravity-playground-subagent\）；
 2. 确认 SKILL.md、references/handoff-template.md、scripts/pack_transcript.py 与 LICENSE 完整就位；
 3. 运行一次 python -B "<skill目录>/scripts/pack_transcript.py" --help 验证脚本可用并汇报结果。
 ```
+
+### 方式 2：Git 克隆 + 目录联接 / 软链接
+1. 克隆仓库到本地目录：
+   ```bash
+   git clone https://github.com/GuyunLuke/antigravity-playground-subagent.git
+   ```
+2. 将 Antigravity 全局 Skills 目录链接到克隆目录（以克隆目录为唯一真源，后续 `git pull` 即可更新）：
+   - **Windows（PowerShell 7，使用 Junction 免管理员权限）**：
+     ```powershell
+     New-Item -ItemType Junction -Path "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent" -Target "<你的克隆目录>\antigravity-playground-subagent"
+     ```
+   - **macOS / Linux**：
+     ```bash
+     ln -s "<你的克隆目录>/antigravity-playground-subagent" "$HOME/.gemini/config/skills/antigravity-playground-subagent"
+     ```
+
+### 方式 3：下载 Release Zip 手动解压（备选）
+1. 前往 [GitHub Releases](https://github.com/GuyunLuke/antigravity-playground-subagent/releases) 下载 `antigravity-playground-subagent-vX.Y.Z.zip`。
+2. 解压到 Antigravity 全局 Skills 目录 `~/.gemini/config/skills/`（Windows 为 `%USERPROFILE%\.gemini\config\skills\`），确保最终目录结构为：
+   `~/.gemini/config/skills/antigravity-playground-subagent/SKILL.md`
+3. 新开一个 Antigravity 对话，输入 `/antigravity-playground-subagent` 或直接说「用 playground 当子代理」即可启用。
 
 ---
 
@@ -116,18 +116,18 @@ Agent 会把外部回复视作「待核验草稿」，先核对其中引用的�
 
 ```powershell
 # 1. 只读测算体积与三档清洗效果
-python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_transcript.py" profile `
+python "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent\scripts\pack_transcript.py" profile `
   --file "<path-to>\transcript_full.jsonl"
 
 # 2. 导出清洗后的纯文本（不传 --out 则直接输出到标准输出）
-python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_transcript.py" slim `
+python "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent\scripts\pack_transcript.py" slim `
   --file "<path-to>\transcript_full.jsonl" `
   --mode standard `
   --last-steps 60 `
   --out "<output-dir>\cleaned.txt"
 
 # 3. 将清洗结果原地注入任务包 .md 中的 <!-- PACK_TRANSCRIPT_HERE --> 占位符
-python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_transcript.py" inject `
+python "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent\scripts\pack_transcript.py" inject `
   --file "<path-to>\transcript_full.jsonl" `
   --mode standard `
   --target "<Artifact Directory Path>\scratch\playground\task-r1.md"

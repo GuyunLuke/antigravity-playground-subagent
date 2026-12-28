@@ -1,5 +1,5 @@
 ---
-name: playground-subagent
+name: antigravity-playground-subagent
 description: >-
   仅按需触发：当用户明确要求将任务交给 Google AI Studio Playground 作为手动外部子代理、
   导出给 Playground 的自包含 .md 任务包、清洗打包 Antigravity 会话记录给 Playground，
@@ -77,7 +77,7 @@ description: >-
 1. **只读体积测算**：
 
 ```powershell
-python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_transcript.py" profile --file "<Artifact Directory Path>\.system_generated\logs\transcript_full.jsonl"
+python "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent\scripts\pack_transcript.py" profile --file "<Artifact Directory Path>\.system_generated\logs\transcript_full.jsonl"
 ```
 
 2. **体积判断参考**：`≤6 万 Token 且 ≤7 MiB` 可直接保留或轻度降噪；`6 万～15 万` 偏重按需降噪；`15 万～100 万` 建议清洗；`>100 万` 或 `>7 MiB` 必须清洗（超长会话可加 `--last-steps N` 截取最近 N 步）。
@@ -102,7 +102,7 @@ python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_
    - **用户选择了 `dialog` / `standard` / `debug` 清洗转录**：在 `# 打包上下文` 末尾留下一行 `<!-- PACK_TRANSCRIPT_HERE -->`，再运行 `inject` 原地注入（避免把数万字转录读进当前模型上下文），脚本会自动校验路径安全并打印最终体积与粗估 Token：
 
 ```powershell
-python "$env:USERPROFILE\.gemini\config\skills\playground-subagent\scripts\pack_transcript.py" inject --file "<Artifact Directory Path>\.system_generated\logs\transcript_full.jsonl" --mode <dialog|standard|debug> --target "<handoff.md>"
+python "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent\scripts\pack_transcript.py" inject --file "<Artifact Directory Path>\.system_generated\logs\transcript_full.jsonl" --mode <dialog|standard|debug> --target "<handoff.md>"
 ```
 
 4. **交付前强制自检闸门（Output Gate）**：回复用户前必须逐项确认：
