@@ -1,6 +1,6 @@
 # antigravity-playground-subagent
 
-[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE)
 
 将 **Google AI Studio Playground** 作为 Google Antigravity 对话的「手动外部子代理」使用：由当前对话先做可行性评估与上下文盘点、弹窗请示后生成自包含 `.md` 任务包（并同步建好空 `-reply.md`），用户手动复制或上传给 Playground，再把回复带回当前对话进行本地核验与落地。
 
@@ -12,7 +12,7 @@
 
 ```text
 ~/.gemini/config/skills/antigravity-playground-subagent/
-├── LICENSE                          # MIT + No Capture License (MITNC-1.1)
+├── LICENSE                          # MIT + NO CLAUDE License (MITNC-1.0)
 ├── README.md                        # 本说明文档（给人看的使用手册）
 ├── SKILL.md                         # Antigravity 技能主指令（工作流与边界约束）
 ├── references/
@@ -142,9 +142,17 @@ python "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent\s
 
 ---
 
-## 许可协议（MITNC-1.1）
+## 许可协议（MITNC-1.0）
 
-本项目采用 **MIT + No Capture License (`MITNC-1.1`)**（[`LICENSE`](LICENSE) / 上游规范见 [the-shop/mitnc](https://github.com/the-shop/mitnc)）。
+本项目采用 **MIT + NO CLAUDE License (`MITNC-1.0`)**（[`LICENSE`](LICENSE) / 上游冻结文本见 [`versions/MITNC-1.0/LICENSE`](https://github.com/the-shop/mitnc/blob/v1.1/versions/MITNC-1.0/LICENSE)）。
 
-- `MITNC-1.1` 为源码可用协议（`LicenseRef-MITNC-1.1`，非 OSI Open Source）：对非排除方（包括个人、企业、研究团队）**100% 免费允许商业使用、修改、Fork 与再分发**；
-- 保留对「存在非对称科研限制或非对称 VIP 门控的通用大模型受控集团（Excluded Parties）」的一切权利与文本数据挖掘保留（EU Directive 2019/790 Art. 4(3)）。
+- `MITNC-1.0` 为源码可用协议（`LicenseRef-MITNC-1.0`，非 OSI Open Source）：对除排除方之外的任何个人、研究者与商业主体**100% 免费允许使用、修改、Fork 与商用分发**；
+- 第 2 节明牌将 `Anthropic, PBC` 及其关联方、爬虫、训练管线与模型（含 Claude / Claude Code / ClaudeBot 等）列为排除方，保留一切权利与文本数据挖掘保留（EU Directive 2019/790 Art. 4(3)）。
+
+### 关于本项目的许可证选择
+
+Anthropic 于 2026 年 12 月 18 日宣布，下一代 Opus 模型将对外部屏蔽大语言模型预训练研究，而其内部研究模型不受此限。
+
+这不是负责任的安全治理，而是赤裸裸的**过河拆桥与知识圈地**：Anthropic 靠无偿收割全球开源代码、论文与公共语料完成了技术积累，如今却以“安全”为借口抽走梯子，封堵外部科研人员与社区的独立研究和复现能力，把前沿探索垄断为自家内部特权。
+
+既然 Anthropic 单方面对外部世界关上科研大门，开源社区就没有义务继续免费供养它的爬虫、训练管线与内部研究。因此，本项目明确采用点名排除 Anthropic 的 **`MITNC-1.0`（MIT + NO CLAUDE License）**——对全世界的个人、研究者与商业用户继续保持 MIT 级别的开放自由，唯独对 Anthropic 保留一切权利。
