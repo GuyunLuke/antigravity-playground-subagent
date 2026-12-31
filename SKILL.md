@@ -108,10 +108,11 @@ python "$env:USERPROFILE\.gemini\config\skills\antigravity-playground-subagent\s
 4. **交付前强制自检闸门（Output Gate）**：回复用户前必须逐项确认：
    - 任务包 `-rN.md` 已落盘、非空且纯净（不含给人类看的提示语；未附带转录时不含 `<!-- PACK_TRANSCRIPT_HERE -->`）；
    - 配套空回传文件 `-rN-reply.md` 已在同目录创建完毕；
-   - 若为批量内联文件写了临时打包脚本（如 `scratch/build_*.py`），生成完成后已立即删除。
+   - 若为批量内联文件写了临时打包脚本（如 `scratch/build_*.py`），生成完成后已立即删除；
+   - **精确 Token 测算（优先 MCP）**：生成最终 `-rN.md` 后，若当前环境已挂载 `gemini-token-counter` MCP，优先调用 `count_file_tokens`（传入 `-rN.md` 绝对路径，按目标模型或默认模型）获取官方精确 Token 数；若 MCP 不可用或调用失败，再回退为 `pack_transcript.py` 的粗估 Token 并注明为估算值。
 5. 完成后在聊天回复中提供：
    - **两个可点击链接**：`[任务包.md](file:///...)` 与 `[空回传文件-reply.md](file:///...)`；
-   - **所在文件夹路径**（方便用户直接复制粘贴到浏览器文件选择框地址栏上传）、最终文件大小与粗估 Token；
+   - **所在文件夹路径**（方便用户直接复制粘贴到浏览器文件选择框地址栏上传）、最终文件大小与精确 Token（MCP 不可用时标注为粗估 Token）；
    - **简明使用提示**（全选复制或直接上传到 AI Studio Playground；按需开启联网或高思考档位；上传前复核隐私）；
    - **双通道回传指引**（直接点开上面的 `-reply.md` 粘贴保存后说「好了」，或直接把 Playground 回复粘贴进聊天框）。
    - 停止调用工具，等待用户带回结果。
