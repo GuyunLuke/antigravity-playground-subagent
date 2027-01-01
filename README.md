@@ -110,6 +110,16 @@ Agent 会把外部回复视作「待核验草稿」，先核对其中引用的�
 
 ---
 
+## 可选联动：接入 `gemini-token-counter` MCP 精确统计 Token
+
+本 Skill 的 `SKILL.md` 已支持优先调用本地 `gemini-token-counter` MCP 的 `count_file_tokens` 工具，使用 Gemini 官方 `models.countTokens` 接口精确统计任务包体积；未安装时会自动回退为本地估算，不影响主流程。
+
+- 项目地址：[GuyunLuke/gemini-token-counter](https://github.com/GuyunLuke/gemini-token-counter)
+- **Windows**：前往 [GitHub Releases](https://github.com/GuyunLuke/gemini-token-counter/releases) 下载安装版（安装向导可一键配置 Antigravity MCP）或绿色便携版（自带 `install-mcp-antigravity.cmd` 一键写入）。
+- **macOS / Linux**：支持通过 `uvx` 直接加载本地 MCP Server（无需手动克隆源码，配置示例见该项目 README）。
+
+---
+
 ## `pack_transcript.py` 手动命令行参考
 
 无需任何第三方依赖（Python 3.8+ 标准库即可运行）：
